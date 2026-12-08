@@ -303,6 +303,7 @@
 <label>Novated lease pre-tax<input id="lease" step="0.01" type="number"/></label>
 <label>Salary sacrifice super pre-tax<input id="gesb" step="0.01" type="number"/></label>
 <label>Other post-tax deductions<input id="postTax" step="0.01" type="number"/></label>
+<p class="settings-note settings-wide" id="deductionEffectiveCycle">Deduction changes apply from the open pay cycle onwards.</p>
 <label>Resident PAYG scale<select id="paygScale"><option value="2">Tax-free threshold claimed</option><option value="1">Tax-free threshold not claimed</option></select></label>
 <label>Extra tax withheld / fortnight<input id="extraTax" step="0.01" type="number"/></label>
 <label>Mileage PAYG treatment<select id="mileagePayg">
@@ -341,7 +342,7 @@
 </details>
 <details class="settings-section">
 <summary><span>About</span><small>ShiftMate app information</small></summary>
-<div class="settings-note settings-wide"><strong>ShiftMate</strong><br/>Version 3.1.20</div>
+<div class="settings-note settings-wide"><strong>ShiftMate</strong><br/>Version 3.1.21</div>
 </details>
 <div class="action-grid settings-actions">
 <button class="primary" id="saveCurrent">Save settings</button>
@@ -425,9 +426,9 @@
 <button class="nav-button" data-go="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
 </nav>
 <script src="agreementData.js?v=8.3"></script>
-<script src="shiftData.js?v=3.1.20-mileage"></script>
+<script src="shiftData.js?v=3.1.21-settings"></script>
 <script src="annualLeaveLoading.js?v=3.1.13-pta-forms"></script>
-<script src="payCalculator.js?v=3.1.20-mileage"></script>
+<script src="payCalculator.js?v=3.1.21-settings"></script>
 <script src="storage.js?v=3.1.18-shift-codes"></script>
 <script src="vendor/pdf-lib.min.js?v=1.17.1"></script>
 <script src="formPdfFields.js?v=2"></script>
@@ -449,6 +450,6 @@
 </dialog>
 <div id="pdfPrintPages" aria-hidden="true"></div>
 <script src="pdfViewer.js?v=2"></script>
-<script src="app.js?v=3.1.20-mileage"></script>
+<script src="app.js?v=3.1.21-settings"></script>
 </body>
 </html>

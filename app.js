@@ -1041,9 +1041,11 @@
   function loadCycleIntoRoster(cycle){
     if(!cycle)return;
     current=JSON.parse(JSON.stringify({startDate:cycle.startDate,settings:cycle.settings,days:cycle.days}));
-    current.days=current.days.map(row=>({...emptyDay(),...row,entered:Boolean(row.code)}));
+    current.settings={...current.settings,...normaliseSettings(current.settings)};
+    current.days=current.days.map(row=>({...emptyDay(),...row,entered:row.entered??Boolean(row.code)}));
     AppStorage.saveCurrent(current);
     buildRoster();
+    loadSettingsIntoForm();
   }
   function cycleById(id){return availableCycles().find(c=>c.id===id)||null}
   function activeDashboardCycle(){
@@ -1152,6 +1154,7 @@
   let activeCycleId=null;
   let selectedPayCycleId=null;
   let latestResult=null;
+  let settingsFormBaseline=null;
   let calendarCursor=new Date();
   calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth(),1);
 
@@ -1204,6 +1207,7 @@
   function go(id){
     $$('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
     $$('.nav-button').forEach(b=>b.classList.toggle('active',b.dataset.go===id));
+    if(id==='settings') loadSettingsIntoForm();
     if(id==='saved') renderSaved();
     if(id==='home') renderHomeDashboard();
     if(id==='calendar'){showCalendarLoading(true);requestAnimationFrame(()=>{renderCalendar();showCalendarLoading(false);sizeCalendarViewport()})}
@@ -2023,6 +2027,37 @@
     button.textContent=exists?'Update Pay Cycle':'Save Pay Cycle';
   }
 
+  // Deduction changes take effect from the open fortnight; never rewrite earlier pays.
+  const deductionKeys=['lease','gesb','postTax','extraTax','paygScale','mileagePayg'];
+  const paySummary=result=>({gross:result.gross,taxable:result.taxable,tax:result.tax,hours:result.hours,net:result.net,reimbursements:result.reimbursements,netHourly:result.netHourly});
+  function updateSavedDeductionSettings(cycles,startDate,before,after,calculate,now){
+    const selected=cycles.find(c=>c.startDate===startDate);
+    const baseline=selected?normaliseSettings(selected.settings):normaliseSettings(before);
+    const changes=Object.fromEntries(deductionKeys.filter(k=>baseline[k]!==after[k]).map(k=>[k,after[k]]));
+    const selectedChanges={...changes};
+    if(baseline.mileagePriorKm!==after.mileagePriorKm)selectedChanges.mileagePriorKm=after.mileagePriorKm;
+    return cycles.map(c=>{
+      if(c.startDate<startDate)return c;
+      const patch=c.startDate===startDate?selectedChanges:changes;
+      if(c.startDate!==startDate&&!Object.keys(patch).length)return c;
+      const settings={...c.settings,...patch};
+      const result=calculate({...c,settings:{...settings,...normaliseSettings(settings)}});
+      return {...c,settings,summary:{...c.summary,...paySummary(result)},updatedAt:now};
+    });
+  }
+  function saveSettings(){
+    const before=settingsFormBaseline||normaliseSettings(current.settings);
+    readSettingsFromForm();
+    const cycles=AppStorage.loadCycles();
+    const updated=updateSavedDeductionSettings(cycles,current.startDate,before,current.settings,PayCalc.calculate,new Date().toISOString());
+    AppStorage.saveCycles(updated);
+    AppStorage.saveCurrent(current);
+    otRecommendationCache.clear();
+    loadSettingsIntoForm();
+    renderHomeDashboard();
+    toast('Settings saved; affected pays updated');
+  }
+
   function saveCurrent(){
     syncCurrentFromUI();
     AppStorage.saveCurrent(current);
@@ -2030,6 +2065,7 @@
   }
 
   function saveCycle(){
+    recalculate();
     saveCurrent();
     const cycles=AppStorage.loadCycles();
     const id=`cycle-${current.startDate}`;
@@ -2058,6 +2094,7 @@
     current={startDate:localISO(next),settings:{...current.settings},days:Array.from({length:14},emptyDay)};
     AppStorage.saveCurrent(current);
     buildRoster();
+    loadSettingsIntoForm();
     go('roster');
     toast('Next fortnight started');
   }
@@ -2222,7 +2259,7 @@
       <div class="saved-actions"><button class="view-pay" type="button">View pay</button><button class="open-pay-roster" type="button">Open roster</button>${c.id==='current-unsaved'?'':'<button class="delete-saved" type="button">Delete</button>'}</div></div>`;
     card.querySelector('.saved-card-toggle').onclick=()=>card.classList.toggle('open');
     card.querySelector('.view-pay').onclick=()=>{selectedPayCycleId=c.id;renderPayResult(c);window.scrollTo({top:0,behavior:'smooth'})};
-    card.querySelector('.open-pay-roster').onclick=()=>{current=JSON.parse(JSON.stringify({startDate:c.startDate,settings:c.settings,days:c.days}));current.days=current.days.map(row=>({...emptyDay(),...row,entered:row.entered??Boolean(row.code)}));AppStorage.saveCurrent(current);buildRoster();go('roster');toast('Pay cycle opened in roster')};
+    card.querySelector('.open-pay-roster').onclick=()=>{loadCycleIntoRoster(c);go('roster');toast('Pay cycle opened in roster')};
     card.querySelector('.save-quick-actual').onclick=()=>{if(c.id==='current-unsaved'){toast('Save this pay cycle first');return}const input=card.querySelector('.quick-actual-input'),value=input.value.trim();if(value===''){toast('Enter the actual deposit');input.focus();return}const saved=AppStorage.loadCycles(),i=saved.findIndex(x=>x.id===c.id);if(i<0)return;saved[i].actualDeposit=value;saved[i].updatedAt=new Date().toISOString();AppStorage.saveCycles(saved);renderPayScreen();renderHomeDashboard();toast('Actual deposit saved')};
     const clear=card.querySelector('.clear-quick-actual');if(clear)clear.onclick=()=>{if(!confirm('Clear the actual deposit for this pay?'))return;const saved=AppStorage.loadCycles(),i=saved.findIndex(x=>x.id===c.id);if(i<0)return;saved[i].actualDeposit='';saved[i].updatedAt=new Date().toISOString();AppStorage.saveCycles(saved);renderPayScreen();renderHomeDashboard();toast('Actual deposit cleared')};
     const del=card.querySelector('.delete-saved');if(del)del.onclick=()=>{if(!confirm('Delete this saved pay cycle?'))return;AppStorage.saveCycles(AppStorage.loadCycles().filter(x=>x.id!==c.id));if(selectedPayCycleId===c.id)selectedPayCycleId=null;renderPayScreen();renderHomeDashboard();toast('Deleted')};
@@ -2284,15 +2321,14 @@
 
   function editSavedCycle(){
     const c=AppStorage.loadCycles().find(x=>x.id===activeCycleId);if(!c)return;
-    current=JSON.parse(JSON.stringify({startDate:c.startDate,settings:c.settings,days:c.days}));
-    AppStorage.saveCurrent(current);buildRoster();go('roster');toast('Saved cycle opened');
+    loadCycleIntoRoster(c);go('roster');toast('Saved cycle opened');
   }
 
   function exportBackup(){
     saveCurrent();
     const payload={
       app:'PTA ShiftMate',
-      version:'3.1.20',
+      version:'3.1.21',
       exportedAt:new Date().toISOString(),
       current:AppStorage.loadCurrent(),
       cycles:AppStorage.loadCycles()
@@ -2346,6 +2382,8 @@
     el.innerHTML=`<option value="" ${line?'':'selected'}>Select roster line…</option>`+Array.from({length:profile.lineCount},(_,i)=>`<option value="${i+1}" ${i+1===line?'selected':''}>Line ${i+1}</option>`).join('');
   }
   function loadSettingsIntoForm(){
+    settingsFormBaseline=normaliseSettings(current.settings);
+    if($('#deductionEffectiveCycle'))$('#deductionEffectiveCycle').textContent='Deduction changes apply from '+peLabel(current.startDate)+' onwards. Earlier pays are unchanged.';
     Object.keys(defaults).forEach(k=>{
       const el=$('#'+k);if(!el||k==='rosterLineNumber')return;
       if(el.type==='checkbox')el.checked=Boolean(current.settings[k]);else el.value=current.settings[k];
@@ -2835,7 +2873,7 @@ const syncViewport=()=>{const vv=window.visualViewport;document.documentElement.
   $('#rosterNewCycle').onclick=startNextFortnight;
   if($('#homeNewCycle'))$('#homeNewCycle').onclick=startNextFortnight;
   if($('#homeSettingsSummary'))$('#homeSettingsSummary').onclick=()=>go('settings');
-  $('#saveCurrent').onclick=()=>{readSettingsFromForm();saveCurrent()};
+  $('#saveCurrent').onclick=saveSettings;
   $('#resetApp').onclick=()=>{if(confirm('Delete the current roster and all saved pay cycles?')){AppStorage.clearAll();location.reload()}};
   $('#backSaved').onclick=renderSaved;
   $('#saveSavedDetails').onclick=saveSavedDetails;
