@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const defaults={paygScale:2,mileagePayg:'unconfirmed',mileagePriorKm:'',supervisorRate:50.89,supervisorRateEffective:"2026-10-12",loadingHistoryYear:'',loadingHistoryHours:'',loadingHistoryPaid:'',rateSource:'agreement',employmentRole:'',toCommencementDate:'',fcoAppointmentDate:'',stoPromotionDate:'',previousRoleBeforeSto:'',classificationOverride:true,classification:'',manualBaseRate:0,baseRate:0,wdMult:1,satMult:1.5,sunMult:2,addHoursMult:1.84,weekendOtMult:2,publicHolidayWorkedMult:2.5,hdRate:4.87,maRate:4.87,nightRate:5.77,lease:0,gesb:0,postTax:0,annualLeaveLoadingRate:12.55,extraTax:0,employeeName:'',serviceNumber:'',customPublicHolidays:'',homeLine:'',rosterLineNumber:0,rosterLineAnchorDate:'',otTarget:1};
+  const defaults={paygScale:2,mileagePayg:'full',mileagePriorKm:'',supervisorRate:50.89,supervisorRateEffective:"2026-10-12",loadingHistoryYear:'',loadingHistoryHours:'',loadingHistoryPaid:'',rateSource:'agreement',employmentRole:'',toCommencementDate:'',fcoAppointmentDate:'',stoPromotionDate:'',previousRoleBeforeSto:'',classificationOverride:true,classification:'',manualBaseRate:0,baseRate:0,wdMult:1,satMult:1.5,sunMult:2,addHoursMult:1.84,weekendOtMult:2,publicHolidayWorkedMult:2.5,hdRate:4.87,maRate:4.87,nightRate:5.77,lease:0,gesb:0,postTax:0,annualLeaveLoadingRate:12.55,extraTax:0,employeeName:'',serviceNumber:'',customPublicHolidays:'',homeLine:'',rosterLineNumber:0,rosterLineAnchorDate:'',otTarget:1};
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
   const money=n=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(Number(n)||0);
   const localISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -1158,6 +1158,7 @@
   const stringSettings=new Set(['mileagePayg','mileagePriorKm','supervisorRateEffective','loadingHistoryYear','loadingHistoryHours','loadingHistoryPaid','rateSource','employmentRole','toCommencementDate','fcoAppointmentDate','stoPromotionDate','previousRoleBeforeSto','classification','employeeName','serviceNumber','customPublicHolidays','homeLine','rosterLineAnchorDate']);
   const boolSettings=new Set(['classificationOverride']);
   const normaliseSettings=raw=>Object.fromEntries(Object.keys(defaults).map(k=>{
+    if(k==='mileagePayg'&&(!raw?.[k]||raw[k]==='unconfirmed'))return [k,'full'];
     if(stringSettings.has(k))return [k,String(raw?.[k]??defaults[k])];
     if(boolSettings.has(k))return [k,Boolean(raw?.[k]??defaults[k])];
     return [k,Number(raw?.[k]??defaults[k])];
@@ -2291,7 +2292,7 @@
     saveCurrent();
     const payload={
       app:'PTA ShiftMate',
-      version:'3.1.14-payroll-pdf',
+      version:'3.1.20',
       exportedAt:new Date().toISOString(),
       current:AppStorage.loadCurrent(),
       cycles:AppStorage.loadCycles()

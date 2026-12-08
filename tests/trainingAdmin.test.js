@@ -81,7 +81,8 @@ for(const date of ['2026-10-19','2026-10-20','2026-10-29','2026-10-30']){
   close(allowance(perth,'Other line allowance').amount,44.37);
 }
 assert.equal(calculate({code:'PD'},{homeLine:'MIDLAND'}).reimbursementDetails[0].distance,8.2);
-assert.equal(calculate({code:'PS'}).reimbursementDetails[0].distance,4.2);
+assert.equal(calculate({code:'PS'}).reimbursementDetails[0].distance,3.7);
+assert.equal(calculate({code:'6A'}).reimbursementDetails[0].distance,44.7);
 assert.equal(calculate({code:'BH',scheduledStart:'07:00',scheduledFinish:'17:00',start:'07:00',finish:'17:00'}).allowanceDetails.some(item=>item.type==='Afternoon allowance'),false);
 assert.equal(calculate({code:'AD-PER',offlineReason:'cost-neutral'}).reimbursements,0);
 const adminOt=calculate({code:'AD-ARM',start:'08:00',finish:'18:00'});

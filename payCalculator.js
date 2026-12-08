@@ -77,7 +77,7 @@ window.PayCalc = (() => {
   // ATO Schedule 1 allowance guidance, table 2. Use the payment income year.
   function mileageForWithholding(details,total,settings,paymentDate,warnings){
     if(!total||settings.mileagePayg==='excluded')return {amount:0,status:'excluded'};
-    if(settings.mileagePayg==='full')return {amount:total,status:'fully included'};
+    if(!settings.mileagePayg||settings.mileagePayg==='unconfirmed'||settings.mileagePayg==='full')return {amount:total,status:'fully included'};
     if(settings.mileagePayg==='cents-per-km'){
       const prior=String(settings.mileagePriorKm??'').trim();
       const km=Number(prior);
